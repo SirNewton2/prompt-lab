@@ -14,16 +14,16 @@ const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm";
 // (from each model's mlc-chat-config.json).
 const MODELS = [
   {
-    id: "Qwen3-1.7B-q4f32_1-MLC",
-    label: "Qwen3 1.7B",
-    downloadMB: 990,
+    id: "Qwen3-0.6B-q4f32_1-MLC",
+    label: "Qwen3 0.6B",
+    downloadMB: 360,
     defaultSystem: "You are a helpful assistant.",
     disableThinking: true,
   },
   {
-    id: "Qwen3-0.6B-q4f32_1-MLC",
-    label: "Qwen3 0.6B (smaller, faster)",
-    downloadMB: 360,
+    id: "Qwen3-1.7B-q4f32_1-MLC",
+    label: "Qwen3 1.7B (larger)",
+    downloadMB: 990,
     defaultSystem: "You are a helpful assistant.",
     disableThinking: true,
   },
@@ -34,7 +34,7 @@ const MODELS = [
     defaultSystem: "You are a helpful assistant.",
   },
 ];
-const DEFAULT_MODEL_ID = "Qwen3-1.7B-q4f32_1-MLC";
+const DEFAULT_MODEL_ID = "Qwen3-0.6B-q4f32_1-MLC";
 
 // Locked generation settings, so the same prompt gives the same answer.
 const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 512 };
