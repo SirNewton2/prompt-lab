@@ -42,7 +42,7 @@ const MODELS = [
 const DEFAULT_MODEL_ID = "Qwen3-0.6B-q4f32_1-MLC";
 
 // Locked generation settings, so the same prompt gives the same answer.
-const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 512 };
+const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 1024 };
 
 // Settings sent with every request for a given model. Qwen3 models "think" at length before
 // answering unless thinking is turned off, which would use up the token limit.
