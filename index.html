@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Engineering Lab: AI and Math</title>
+  <meta name="description" content="A small language model running entirely in your browser, for trying prompts on a math problem.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="checking">
+  <header class="page-header">
+    <h1>Prompt Engineering Lab: AI and Math</h1>
+    <p class="lede">A small language model running in your browser. Try different prompts on the same math problem and compare the answers.</p>
+  </header>
+
+  <main>
+    <!-- 1. Setup -->
+    <section class="card" id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">1. Load the model</h2>
+
+      <p id="gpu-status" class="status" role="status">Checking whether this browser can run the model…</p>
+
+      <div id="setup-controls" hidden>
+        <div class="row">
+          <label for="model-select" class="inline-label">Model</label>
+          <select id="model-select"></select>
+          <button id="load-btn" type="button" class="primary">Load model</button>
+        </div>
+
+        <p id="model-note" class="muted small"></p>
+
+        <div id="progress-wrap" class="progress-wrap" hidden>
+          <div class="progress-line">
+            <progress id="load-progress" max="100" value="0"></progress>
+            <span id="load-percent" class="percent">0%</span>
+          </div>
+          <p id="load-text" class="muted small" aria-live="polite"></p>
+        </div>
+
+        <p class="settings-line">
+          <span class="settings-values" id="settings-values"></span>
+          <span class="settings-why">Temperature 0: same prompt gives the same answer every time.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. The problem -->
+    <section class="card" id="problem" aria-labelledby="problem-title">
+      <h2 id="problem-title">2. The problem</h2>
+      <blockquote class="problem-text" id="problem-text"></blockquote>
+      <button id="reveal-btn" type="button" class="secondary" aria-expanded="false" aria-controls="answer-box">Reveal correct answer</button>
+      <div id="answer-box" class="answer-box" hidden>
+        <p class="answer-main"><strong>≈ 47.37 days</strong> (exactly 48 − log₃2)</p>
+        <p class="answer-why">Coverage after t days is 3<sup>t−48</sup> of the lake. Setting 3<sup>t−48</sup> = ½ gives t = 48 − log₃2 = 48 − ln2/ln3 ≈ 48 − 0.631 = 47.37. The answer “47” is wrong: on day 47 the lake is only one third covered.</p>
+      </div>
+    </section>
+
+    <!-- 3. Prompt lab -->
+    <section class="card" id="lab" aria-labelledby="lab-title">
+      <h2 id="lab-title">3. Try a prompt</h2>
+
+      <div class="presets" role="group" aria-label="Preset prompts">
+        <span class="muted small">Fill the box with:</span>
+        <button type="button" class="preset" data-preset="plain">Plain prompt</button>
+        <button type="button" class="preset" data-preset="think">Better prompt: think it through</button>
+        <button type="button" class="preset" data-preset="fewshot">Better prompt: worked example (few-shot)</button>
+      </div>
+
+      <details id="system-details" class="system-details">
+        <summary>System prompt (optional)</summary>
+        <p class="muted small">A system prompt is a standing instruction the model sees before your message. If you leave this empty, the model uses its built-in one (shown faintly in the box). Anything you type replaces it.</p>
+        <label for="system-input" class="visually-hidden">System prompt</label>
+        <textarea id="system-input" rows="3" placeholder="e.g. You are a careful math tutor. Show each step."></textarea>
+      </details>
+
+      <label for="prompt-input" class="block-label">Your prompt</label>
+      <textarea id="prompt-input" rows="7" placeholder="Type a prompt, or click a preset above."></textarea>
+
+      <div class="row actions">
+        <button id="send-btn" type="button" class="primary" disabled>Send</button>
+        <button id="stop-btn" type="button" class="secondary" hidden>Stop</button>
+        <label class="checkbox">
+          <input type="checkbox" id="history-toggle">
+          Keep conversation history
+        </label>
+        <button id="clear-btn" type="button" class="link-btn" hidden>Start new conversation</button>
+      </div>
+      <p id="send-hint" class="muted small">Load the model first.</p>
+
+      <div id="response-area" class="response-area" aria-live="polite" aria-label="Model response">
+        <p class="placeholder">The model's answer will appear here.</p>
+      </div>
+      <p class="caveat">Small models make mistakes. Always check the math.</p>
+    </section>
+
+    <!-- 4. Compare -->
+    <section class="card" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">4. Compare two prompts side by side</h2>
+      <p class="muted small">Runs prompt A, then prompt B (one after the other), each in a fresh conversation. Uses the system prompt above, if any.</p>
+
+      <div class="compare-grid">
+        <div class="compare-col" data-col="a">
+          <div class="row compare-head">
+            <label for="compare-a" class="block-label">Prompt A</label>
+            <select class="compare-preset" data-target="compare-a" aria-label="Insert a preset into prompt A">
+              <option value="">Insert preset…</option>
+              <option value="plain">Plain prompt</option>
+              <option value="think">Think it through</option>
+              <option value="fewshot">Worked example</option>
+            </select>
+          </div>
+          <textarea id="compare-a" rows="6"></textarea>
+          <div id="compare-out-a" class="response-area compare-out" aria-live="polite" aria-label="Answer to prompt A"><p class="placeholder">Answer A will appear here.</p></div>
+        </div>
+        <div class="compare-col" data-col="b">
+          <div class="row compare-head">
+            <label for="compare-b" class="block-label">Prompt B</label>
+            <select class="compare-preset" data-target="compare-b" aria-label="Insert a preset into prompt B">
+              <option value="">Insert preset…</option>
+              <option value="plain">Plain prompt</option>
+              <option value="think">Think it through</option>
+              <option value="fewshot">Worked example</option>
+            </select>
+          </div>
+          <textarea id="compare-b" rows="6"></textarea>
+          <div id="compare-out-b" class="response-area compare-out" aria-live="polite" aria-label="Answer to prompt B"><p class="placeholder">Answer B will appear here.</p></div>
+        </div>
+      </div>
+      <div class="row actions">
+        <button id="compare-btn" type="button" class="primary" disabled>Run both</button>
+        <button id="compare-stop-btn" type="button" class="secondary" hidden>Stop</button>
+      </div>
+      <p class="caveat">Small models make mistakes. Always check the math.</p>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <p><strong>Runs entirely on your computer. Nothing you type is sent anywhere.</strong></p>
+    <p class="muted small">The page downloads the model once from Hugging Face and the <a href="https://github.com/mlc-ai/web-llm">WebLLM</a> library from jsDelivr. After that, all text generation happens on your own GPU. No accounts, no tracking.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+.test-profile/
+tests/results*.jsonl
+node_modules/
