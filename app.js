@@ -6,6 +6,11 @@
 // (Same file that https://esm.run/@mlc-ai/web-llm@0.2.89 redirects to.)
 const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm";
 
+// Formatting for the model's answers: Markdown (headings, bold, lists) and LaTeX math.
+// If these fail to load, answers are shown as plain text.
+const MARKED_URL = "https://cdn.jsdelivr.net/npm/marked@18.2.0/+esm";
+const KATEX_URL = "https://cdn.jsdelivr.net/npm/katex@0.19.1/+esm";
+
 // Models offered in the dropdown. IDs come from WebLLM 0.2.89's prebuiltAppConfig.
 // The q4f32_1 builds are used because they do not need the "shader-f16" GPU feature,
 // so they run on more laptops, and they are the builds that were tested (see TESTING.md).
@@ -113,6 +118,7 @@ let busy = false; // true while loading or generating
 let stopRequested = false;
 let chatHistory = []; // [{role, content}] for "Keep conversation history"
 let lastExchange = null; // most recent [user, assistant] pair
+let formatter = null; // { md, katex } once the formatting libraries have loaded
 let availableModels = MODELS; // MODELS that exist in this WebLLM version, plus any ?model= addition
 
 // ---------------------------------------------------------------------------
@@ -137,6 +143,8 @@ async function init() {
     els.sendHint.textContent = "This browser can't run the model (see the message at the top).";
     return;
   }
+
+  loadFormatter(); // in the background; not needed until the first answer
 
   // 2. Load the WebLLM library (about 6 MB of JavaScript; this is not the model).
   try {
@@ -360,6 +368,7 @@ async function generate(messages, textEl) {
   let text = "";
   let usage = null;
   let finishReason = null;
+  let renderPending = false;
   textEl.classList.remove("waiting");
   textEl.textContent = "";
   for await (const chunk of stream) {
@@ -367,19 +376,84 @@ async function generate(messages, textEl) {
     const delta = choice && choice.delta && choice.delta.content;
     if (delta) {
       text += delta;
-      textEl.textContent = withoutEmptyThinkBlock(text);
-      keepScrolledToBottom(textEl.closest(".response-area"));
+      if (!renderPending) {
+        // Re-render at most once per frame while the answer streams in.
+        renderPending = true;
+        requestAnimationFrame(() => {
+          renderPending = false;
+          renderAnswer(textEl, withoutEmptyThinkBlock(text));
+          keepScrolledToBottom(textEl.closest(".response-area"));
+        });
+      }
     }
     if (choice && choice.finish_reason) finishReason = choice.finish_reason;
     if (chunk.usage) usage = chunk.usage;
   }
-  return { text: withoutEmptyThinkBlock(text), usage, finishReason };
+  const finalText = withoutEmptyThinkBlock(text);
+  renderAnswer(textEl, finalText);
+  return { text: finalText, usage, finishReason };
 }
 
 // With thinking turned off, Qwen3 answers start with an empty "<think></think>" block. Hide it.
 function withoutEmptyThinkBlock(text) {
   if ("<think>\n\n</think>\n\n".startsWith(text)) return ""; // block still arriving
   return text.replace(/^\s*<think>\s*<\/think>\s*/, "");
+}
+
+// ---------------------------------------------------------------------------
+// Answer formatting (Markdown + math)
+
+async function loadFormatter() {
+  try {
+    const [markedModule, katexModule] = await Promise.all([import(MARKED_URL), import(KATEX_URL)]);
+    const md = new markedModule.Marked({ gfm: true, breaks: true });
+    // Never turn model output into live HTML: raw HTML, links and images are shown as text.
+    md.use({
+      renderer: {
+        html: ({ text }) => escapeHtml(text),
+        link({ tokens }) {
+          return this.parser.parseInline(tokens);
+        },
+        image: ({ text }) => escapeHtml(text),
+      },
+    });
+    formatter = { md, katex: katexModule.default };
+  } catch (err) {
+    console.warn("Answer formatting unavailable; showing plain text.", err);
+  }
+}
+
+// $$…$$ and \[…\] are display math; \(…\) and $…$ are inline math.
+const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^\n$]+?)\$/g;
+
+/** Shows `text` in `el`, formatted if the libraries loaded, as plain text otherwise. */
+function renderAnswer(el, text) {
+  if (!formatter) {
+    el.classList.remove("formatted");
+    el.textContent = text;
+    return;
+  }
+  try {
+    el.innerHTML = formatAnswer(text);
+    el.classList.add("formatted");
+  } catch (err) {
+    console.warn(err);
+    el.classList.remove("formatted");
+    el.textContent = text;
+  }
+}
+
+function formatAnswer(text) {
+  // Take the math out first so the Markdown parser can't change it, then put it back rendered.
+  const math = [];
+  const withPlaceholders = text.replace(MATH_RE, (match, display1, display2, inline1, inline2) => {
+    const display = display1 !== undefined || display2 !== undefined;
+    const tex = display1 ?? display2 ?? inline1 ?? inline2;
+    math.push(formatter.katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false }));
+    return `@@MATH${math.length - 1}@@`;
+  });
+  const html = formatter.md.parse(withPlaceholders);
+  return html.replace(/@@MATH(\d+)@@/g, (match, i) => math[Number(i)]);
 }
 
 function buildMessages(userText, withHistory) {

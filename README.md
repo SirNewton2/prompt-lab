@@ -93,7 +93,7 @@ To update the site later, commit and push to `main` again; Pages redeploys autom
 ## Privacy
 
 - The page has no analytics, trackers, cookies, accounts or API keys.
-- When you click "Load model", the browser downloads the WebLLM library from `cdn.jsdelivr.net`, the model weights from `huggingface.co`, and a small compiled GPU program from `raw.githubusercontent.com`. Those are plain file downloads; nothing you type is included in them.
+- When the page opens, the browser downloads the WebLLM library and two small libraries that format the answers (marked for Markdown, KaTeX for math) from `cdn.jsdelivr.net`. When you click "Load model", it downloads the model weights from `huggingface.co` and a small compiled GPU program from `raw.githubusercontent.com`. Those are plain file downloads; nothing you type is included in them.
 - Prompts and answers never leave the computer. This was checked two ways: reading WebLLM's code (it only downloads files; it has no upload or telemetry code), and recording every network request in Chrome from page load through loading the model and generating an answer. All requests were plain downloads (GET) from the hosts above, none contained the prompt, and none were made while the model was generating.
 
 ## Troubleshooting

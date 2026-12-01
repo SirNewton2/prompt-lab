@@ -226,6 +226,24 @@ progress {
 .turn-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .turn-text.waiting { color: var(--muted); font-style: italic; }
 .turn-stats { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Model answers rendered as Markdown + math */
+.turn-text.formatted { white-space: normal; }
+.turn-text.formatted > :first-child { margin-top: 0; }
+.turn-text.formatted > :last-child { margin-bottom: 0; }
+.turn-text.formatted p { margin: 0 0 0.6em; }
+.turn-text.formatted h1, .turn-text.formatted h2, .turn-text.formatted h3,
+.turn-text.formatted h4, .turn-text.formatted h5, .turn-text.formatted h6 {
+  font-size: 1.05em;
+  margin: 0.9em 0 0.4em;
+}
+.turn-text.formatted ul, .turn-text.formatted ol { margin: 0 0 0.6em; padding-left: 1.4em; }
+.turn-text.formatted li { margin: 0.15em 0; }
+.turn-text.formatted hr { border: none; border-top: 1px solid var(--border); margin: 0.8em 0; }
+.turn-text.formatted code { font-family: var(--mono); font-size: 0.9em; }
+.turn-text.formatted pre { white-space: pre-wrap; }
+.turn-text.formatted .katex { font-size: 1.05em; }
+.turn-text.formatted .katex-display { margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .turn-error { color: #a12b2b; }
 
 .caveat { margin: 8px 0 0; font-size: 0.9rem; color: var(--muted); font-style: italic; }

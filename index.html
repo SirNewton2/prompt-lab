@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prompt Engineering Lab: AI and Math</title>
   <meta name="description" content="A small language model running entirely in your browser, for trying prompts on a math problem.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-state="checking">
@@ -136,7 +137,7 @@
 
   <footer class="page-footer">
     <p><strong>Runs entirely on your computer. Nothing you type is sent anywhere.</strong></p>
-    <p class="muted small">The page downloads the <a href="https://github.com/mlc-ai/web-llm">WebLLM</a> library from jsDelivr and the model files from Hugging Face and GitHub (once; they are cached). Your prompts are never part of those downloads. All text generation happens on your own computer's GPU. No accounts, no tracking.</p>
+    <p class="muted small">The page downloads the <a href="https://github.com/mlc-ai/web-llm">WebLLM</a> library and two formatting libraries (marked, KaTeX) from jsDelivr and the model files from Hugging Face and GitHub (once; they are cached). Your prompts are never part of those downloads. All text generation happens on your own computer's GPU. No accounts, no tracking.</p>
   </footer>
 
   <script type="module" src="app.js"></script>
