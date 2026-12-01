@@ -42,7 +42,9 @@ const MODELS = [
 const DEFAULT_MODEL_ID = "Qwen3-0.6B-q4f32_1-MLC";
 
 // Locked generation settings, so the same prompt gives the same answer.
-const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 512 };
+// max_tokens: the models have a 4096-token context window (prompt + answer); if a long
+// conversation fills it first, WebLLM simply stops the answer there.
+const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 2048 };
 
 // Settings sent with every request for a given model. Qwen3 models "think" at length before
 // answering unless thinking is turned off, which would use up the token limit.
@@ -613,7 +615,14 @@ function finishTurn(turn, { text, usage, finishReason }) {
     const speed = usage.extra && usage.extra.decode_tokens_per_s;
     if (speed) parts.push(`${speed.toFixed(1)} tokens/s`);
   }
-  if (finishReason === "length") parts.push(`stopped at the ${GEN_SETTINGS.max_tokens}-token limit`);
+  if (finishReason === "length") {
+    const hitMaxTokens = !usage || usage.completion_tokens >= GEN_SETTINGS.max_tokens;
+    parts.push(
+      hitMaxTokens
+        ? `stopped at the ${GEN_SETTINGS.max_tokens}-token limit`
+        : "stopped: the conversation is too long for the model (start a new conversation)"
+    );
+  }
   if (finishReason === "abort") parts.push("stopped");
   if (parts.length) {
     const stats = document.createElement("p");

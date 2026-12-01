@@ -10,7 +10,7 @@
 - **Nothing tested in WebLLM reached 47.37.** Small models in this range rarely complete this calculation. The success here is "correct equation", which the brief allows.
 - **Qwen3 1.7B (in the dropdown) is the most promising model but could not be tested in WebLLM here.** In llama.cpp screening it gave the ideal lesson every time: plain → **47**, think it through → **47**, worked example → **47.37**. But llama.cpp also predicted 47.37 for Qwen3 0.6B's worked example, and real WebLLM said 48. So treat the 1.7B prediction as a hopeful guess. **Run the checklist below on your laptop for both Qwen3 models**, and make whichever behaves better the default (one line in `app.js`: `DEFAULT_MODEL_ID`).
 - **Prompt wording:** the plain prompt and the "think it through" prompt are exactly as written in the brief. The worked-example prompt has **two** solved examples (the brief's doubling example plus a "quadruples, half of the pond" example) and ends with "Now solve this one the same way, briefly:". In screening, the brief's single example made every model either copy base 2 or read "every 24 hours" as t/24. Two examples fixed that for both Qwen3 models in llama.cpp, and "briefly" keeps answers around 160 tokens.
-- **max_tokens stays at 512.**
+- **Token limit: the tests used 512; the page now uses 2048** (raised afterwards on request). Answers that were cut off at 512 (Qwen3 0.6B plain and think-it-through, one Qwen2.5 1.5B answer) will now run longer and may reach a final answer, right or wrong. These longer answers have not been tested; the checklist below will show what they do.
 
 ## Goal
 
@@ -28,7 +28,7 @@ There is no GPU in the environment where this page was built, so the tests could
    - Limitation: lavapipe allows at most 128 MB per GPU buffer. Qwen3 1.7B's word-embedding table is about 156 MB at 4-bit, so it produced errors and garbage text. SwiftShader's Vulkan driver allows larger buffers but ran out of memory before producing 50 tokens. Real GPUs in Chrome allow 1 GB or more, so this is a limit of the test setup, not of the page.
 3. **llama.cpp screening.** To try many models and wordings quickly, the same base models were run with llama.cpp (4-bit Q4_0 GGUF files unless noted), greedy decoding, max 512 tokens. For Qwen3 the prompt was built exactly as WebLLM builds it, including the empty `<think></think>` block it inserts when thinking is off. llama.cpp's arithmetic and quantization differ from WebLLM's, and the answers often differed (see the Qwen3 0.6B worked example above). These are indications only.
 
-Settings for every WebLLM run (same as the page): `temperature 0`, `top_p 1`, `seed 42`, `max_tokens 512`, a fresh conversation per run, no system prompt typed (each model's built-in system prompt applies), and for Qwen3 `enable_thinking: false`. WebLLM also applies each model's built-in `repetition_penalty` (1.1 for Qwen2.5, 1.0 for Qwen3).
+Settings for every WebLLM run (same as the page at the time, except the page now allows `max_tokens 2048`): `temperature 0`, `top_p 1`, `seed 42`, `max_tokens 512`, a fresh conversation per run, no system prompt typed (each model's built-in system prompt applies), and for Qwen3 `enable_thinking: false`. WebLLM also applies each model's built-in `repetition_penalty` (1.1 for Qwen2.5, 1.0 for Qwen3).
 
 **Important caveat:** at temperature 0 a given computer gives the same answer every time (confirmed: every repeated run below was identical). But different GPUs round numbers slightly differently, so a different computer can give a different answer to the same prompt. **Check the results on the laptop you will present from.**
 
@@ -107,7 +107,7 @@ Do this on the laptop you'll present from, in Chrome or Edge, a day or two befor
 
 1. Open the page (your GitHub Pages URL).
 2. Leave **Qwen3 0.6B** selected and click **Load model**. Wait for 100%.
-3. Click **Plain prompt**, then **Send**. Write down the final answer (or "cut off" if it says "stopped at the 512-token limit").
+3. Click **Plain prompt**, then **Send**. Write down the final answer (or "cut off" if it says "stopped at the 2048-token limit").
 4. Click **Send** 4 more times (5 total). Check that the answer is identical each time.
 5. Click **Better prompt: think it through**, then **Send** 3 times. Write down the final answer or the equation it reaches.
 6. Click **Better prompt: worked example (few-shot)**, then **Send** 3 times. Write down the final answer each time.

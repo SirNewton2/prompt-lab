@@ -18,7 +18,7 @@ The correct answer is 48 − log₃2 ≈ **47.37 days**. Small models tend to an
 3. **Try a prompt**: three preset buttons (they fill the box, they don't send), an optional system prompt, a Send button, and the streamed answer in large text. Every Send is a fresh conversation unless "Keep conversation history" is ticked.
 4. **Compare two prompts side by side**: two boxes and a "Run both" button. They run one after the other, not at the same time.
 
-The generation settings are fixed and shown on the page: temperature 0, top_p 1, seed 42, max 512 tokens. At temperature 0 the same prompt gives the same answer every time on the same computer.
+The generation settings are fixed and shown on the page: temperature 0, top_p 1, seed 42, max 2048 tokens per answer. At temperature 0 the same prompt gives the same answer every time on the same computer.
 
 ## How to use it in class
 
@@ -36,9 +36,11 @@ What to expect, from testing (see `TESTING.md`; your laptop may differ):
 
 | Prompt | Qwen3 0.6B (tested in WebLLM) | Qwen3 1.7B (screening only) |
 | --- | --- | --- |
-| Plain | Rambles, never states an answer (stops at the 512-token limit) | 47 |
+| Plain | Rambles, never states an answer within 512 tokens (see note below) | 47 |
 | Think it through | Writes the correct equation 3^(t−48) = 1/2, then slips on the sign | 47 |
 | Worked example | 48 | 47.37 |
+
+These results were measured with a 512-token limit. The page now allows 2048 tokens, so answers that were cut off (Qwen3 0.6B's plain and think-it-through answers) will run longer and may reach a final answer, right or wrong. A long answer can take a minute or two on a slow laptop; the **Stop** button ends it.
 
 **Run the presets on your presentation laptop beforehand** and plan what you'll say around what it actually answers. If Qwen3 1.7B behaves as screened, use it for the demo: "47", then "still 47 even when told not to assume", then 47.37 with examples is the clearest story.
 
@@ -105,7 +107,7 @@ To update the site later, commit and push to `main` again; Pages redeploys autom
 | Download stalls or fails | The network may block `huggingface.co` or its download hosts (`*.hf.co`). Try another network. Reloading the page resumes from the files already cached. |
 | "The model failed to load" (memory / device lost) | Close other tabs and apps, reload, and try again, or pick the smallest model. |
 | Answers are slow | Normal on older laptops without a dedicated GPU. Use the smaller model, or rely on the presenting laptop and the projector. |
-| The answer stops with "stopped at the 512-token limit" | The model wrote more than 512 tokens (about 350 words) without finishing. That is a result too: the prompt didn't lead it to an answer. Asking it to be brief helps. |
+| The answer stops with "stopped at the 2048-token limit" | The model wrote more than 2048 tokens (about 1,400 words) without finishing. That is a result too: the prompt didn't lead it to an answer. Asking it to be brief helps. |
 | Different answer on another computer | Temperature 0 makes answers repeatable on one computer. Different GPUs can round numbers slightly differently, so a different laptop can occasionally give a different answer. |
 
 ## Files
