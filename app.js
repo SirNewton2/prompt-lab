@@ -14,28 +14,38 @@ const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm";
 // (from each model's mlc-chat-config.json).
 const MODELS = [
   {
-    id: "Qwen2.5-Math-1.5B-Instruct-q4f32_1-MLC",
-    label: "Qwen2.5 Math 1.5B (math-tuned)",
-    downloadMB: 885,
-    defaultSystem: "Please reason step by step, and put your final answer within \\boxed{}.",
+    id: "Qwen3-1.7B-q4f32_1-MLC",
+    label: "Qwen3 1.7B",
+    downloadMB: 990,
+    defaultSystem: "You are a helpful assistant.",
+    disableThinking: true,
+  },
+  {
+    id: "Qwen3-0.6B-q4f32_1-MLC",
+    label: "Qwen3 0.6B (smaller, faster)",
+    downloadMB: 360,
+    defaultSystem: "You are a helpful assistant.",
+    disableThinking: true,
   },
   {
     id: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
-    label: "Qwen2.5 1.5B (general)",
+    label: "Qwen2.5 1.5B (older model)",
     downloadMB: 885,
     defaultSystem: "You are a helpful assistant.",
   },
-  {
-    id: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
-    label: "Qwen2.5 0.5B (small, for slow laptops)",
-    downloadMB: 295,
-    defaultSystem: "You are a helpful assistant.",
-  },
 ];
-const DEFAULT_MODEL_ID = "Qwen2.5-Math-1.5B-Instruct-q4f32_1-MLC";
+const DEFAULT_MODEL_ID = "Qwen3-1.7B-q4f32_1-MLC";
 
 // Locked generation settings, so the same prompt gives the same answer.
 const GEN_SETTINGS = { temperature: 0, top_p: 1, seed: 42, max_tokens: 512 };
+
+// Settings sent with every request for a given model. Qwen3 models "think" at length before
+// answering unless thinking is turned off, which would use up the token limit.
+function requestOptions(model) {
+  const options = { ...GEN_SETTINGS };
+  if (model.disableThinking ?? /^Qwen3/i.test(model.id)) options.extra_body = { enable_thinking: false };
+  return options;
+}
 
 const PROBLEM =
   "A patch of lily pads on a lake grows steadily, tripling its area every 24 hours. " +
@@ -48,10 +58,13 @@ const PRESETS = {
     "\n\nBefore answering, restate what the problem tells you. Write an equation for the fraction of the lake " +
     "covered after t days, then solve it. Do not assume the answer is one day before.",
   fewshot:
-    "Example: A patch doubles in area every 24 hours, growing steadily, and covers a lake after exactly 20 days. " +
+    "Example 1: A patch doubles in area every 24 hours, growing steadily, and covers a lake after exactly 20 days. " +
     "When did it cover one third of the lake?\n" +
     "Solution: coverage after t days is 2^(t−20). Set 2^(t−20) = 1/3, so t = 20 − log₂3 ≈ 20 − 1.585 = 18.42 days.\n\n" +
-    "Now solve this one the same way:\n" +
+    "Example 2: A patch quadruples in area every 24 hours, growing steadily, and covers a pond after exactly 10 days. " +
+    "When did it cover half of the pond?\n" +
+    "Solution: coverage after t days is 4^(t−10). Set 4^(t−10) = 1/2, so t = 10 − log₄2 = 10 − 0.5 = 9.50 days.\n\n" +
+    "Now solve this one the same way, briefly:\n" +
     PROBLEM,
 };
 
@@ -340,7 +353,7 @@ async function generate(messages, textEl) {
     messages,
     stream: true,
     stream_options: { include_usage: true },
-    ...GEN_SETTINGS,
+    ...requestOptions(modelInfo(loadedModelId)),
   });
 
   let text = "";
@@ -353,13 +366,19 @@ async function generate(messages, textEl) {
     const delta = choice && choice.delta && choice.delta.content;
     if (delta) {
       text += delta;
-      textEl.textContent = text;
+      textEl.textContent = withoutEmptyThinkBlock(text);
       keepScrolledToBottom(textEl.closest(".response-area"));
     }
     if (choice && choice.finish_reason) finishReason = choice.finish_reason;
     if (chunk.usage) usage = chunk.usage;
   }
-  return { text, usage, finishReason };
+  return { text: withoutEmptyThinkBlock(text), usage, finishReason };
+}
+
+// With thinking turned off, Qwen3 answers start with an empty "<think></think>" block. Hide it.
+function withoutEmptyThinkBlock(text) {
+  if ("<think>\n\n</think>\n\n".startsWith(text)) return ""; // block still arriving
+  return text.replace(/^\s*<think>\s*<\/think>\s*/, "");
 }
 
 function buildMessages(userText, withHistory) {

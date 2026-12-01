@@ -31,13 +31,15 @@ const pick = (start: string, end: string) => {
   if (i < 0 || j < 0) throw new Error(`Could not find ${start} in app.js`);
   return appSource.slice(i, j + end.length);
 };
-const { WEBLLM_URL, GEN_SETTINGS, PRESETS } = new Function(
+const { WEBLLM_URL, GEN_SETTINGS, PRESETS, MODELS, requestOptions } = new Function(
   [
     pick("const WEBLLM_URL", ";"),
+    pick("const MODELS = [", "\n];"),
     pick("const GEN_SETTINGS", ";"),
+    pick("function requestOptions(", "\n}"),
     pick("const PROBLEM =", ";"),
     pick("const PRESETS = {", "\n};"),
-    "return { WEBLLM_URL, GEN_SETTINGS, PRESETS };",
+    "return { WEBLLM_URL, GEN_SETTINGS, PRESETS, MODELS, requestOptions };",
   ].join("\n"),
 )();
 
@@ -53,7 +55,8 @@ if (CacheProto && !CacheProto.add) {
 
 const webllm = await import(args.webllm ?? WEBLLM_URL);
 const modelId = args.model ?? "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
-console.log(`WebLLM ${args.webllm ?? WEBLLM_URL}\nmodel ${modelId}\nsettings ${JSON.stringify(GEN_SETTINGS)}`);
+const options = requestOptions(MODELS.find((m: { id: string }) => m.id === modelId) ?? { id: modelId });
+console.log(`WebLLM ${args.webllm ?? WEBLLM_URL}\nmodel ${modelId}\nrequest options ${JSON.stringify(options)}`);
 
 const adapter = await navigator.gpu.requestAdapter();
 console.log(`adapter: ${JSON.stringify(adapter?.info ?? null)}`);
@@ -91,14 +94,16 @@ for (const job of jobs) {
       messages,
       stream: true,
       stream_options: { include_usage: true },
-      ...GEN_SETTINGS,
+      ...options,
     });
     let answer = "";
     let finish = "";
     let usage = null;
+    let chunks = 0;
     for await (const chunk of stream) {
       const c = chunk.choices?.[0];
       if (c?.delta?.content) answer += c.delta.content;
+      if (++chunks % 50 === 0) console.log(`  … ${chunks} tokens, ${((performance.now() - g0) / 1000).toFixed(0)}s`);
       if (c?.finish_reason) finish = c.finish_reason;
       if (chunk.usage) usage = chunk.usage;
     }
