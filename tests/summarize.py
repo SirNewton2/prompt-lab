@@ -3,7 +3,7 @@
 Usage: python3 tests/summarize.py tests/results.jsonl > /tmp/tables.md
 
 "Final answer" is the last \\boxed{...} value if there is one, otherwise the last number followed by
-"days". "Correct?" is Yes when the final answer is within 0.01 of 47.37, "Equation" when the answer
+"days". An answer that hit the token limit before stating a final answer is shown as "none (cut off)". "Correct?" is Yes when the final answer is within 0.01 of 47.37, "Equation" when the answer
 does not reach a correct number but writes the correct equation or exact expression, otherwise No.
 Every row should still be read by a person; the full answers are in the JSONL file.
 """
@@ -58,10 +58,14 @@ def main(path):
         print("| Prompt | Run | Final answer | Tokens | Stopped because | Correct? |")
         print("| --- | --- | --- | --- | --- | --- |")
         for r in items:
-            ans = final_answer(r["answer"])
+            text = re.sub(r"^\s*<think>\s*</think>\s*", "", r["answer"])
+            if r.get("finish") == "length" and "\\boxed" not in text and not re.search(r"(?i)final answer", text):
+                ans = "none (cut off)"
+            else:
+                ans = final_answer(text)
             finish = {"stop": "finished", "length": "hit 512 limit"}.get(r.get("finish"), r.get("finish"))
             tokens = r.get("tokens") or ""
-            print(f"| {r['prompt_name']} | {r['run']} | {ans.replace('|', '/')} | {tokens} | {finish} | {verdict(r['answer'], ans)} |")
+            print(f"| {r['prompt_name']} | {r['run']} | {ans.replace('|', '/')} | {tokens} | {finish} | {verdict(text, ans)} |")
 
 
 if __name__ == "__main__":

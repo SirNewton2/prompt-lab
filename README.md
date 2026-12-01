@@ -10,7 +10,10 @@ The correct answer is 48 − log₃2 ≈ **47.37 days**. Small models tend to an
 
 ## What's on the page
 
-1. **Load the model**: a WebGPU check, a model dropdown (3 models), a "Load model" button with download size and a progress bar. Nothing downloads until someone clicks the button. After the first download the model is cached in the browser.
+1. **Load the model**: a WebGPU check, a model dropdown, a "Load model" button with download size and a progress bar. Nothing downloads until someone clicks the button. After the first download the model is cached in the browser.
+   - **Qwen3 1.7B** (default, about 990 MB): the model the demo is built around.
+   - **Qwen3 0.6B** (about 360 MB): smaller and faster, for slow laptops or slow wifi.
+   - **Qwen2.5 1.5B** (about 885 MB): an older model of similar size, useful to show that the same good prompt doesn't rescue every model.
 2. **The problem**, with a "Reveal correct answer" button (hidden until clicked).
 3. **Try a prompt**: three preset buttons (they fill the box, they don't send), an optional system prompt, a Send button, and the streamed answer in large text. Every Send is a fresh conversation unless "Keep conversation history" is ticked.
 4. **Compare two prompts side by side**: two boxes and a "Run both" button. They run one after the other, not at the same time.
@@ -22,11 +25,14 @@ The generation settings are fixed and shown on the page: temperature 0, top_p 1,
 ### Live demo (about 5 minutes)
 
 1. Open the page on the presenting laptop and make sure the model is already loaded (see "Before class").
-2. Click **Plain prompt**, then **Send**. The model will most likely answer 47 days (see `TESTING.md` for what it said in testing). Ask the class whether they agree before revealing anything.
-3. Click **Better prompt: think it through** (or **worked example**), then **Send**. Point out what changed in the prompt: it asks the model to write the equation first and warns it about the trap.
-4. Click **Reveal correct answer**.
-5. Optional: open section 4, put the plain prompt in A and a better prompt in B, click **Run both** to show the two answers next to each other.
-6. Optional: open "System prompt" and add something like "You are a careful math tutor. Show each step." to show what a system prompt does.
+2. Click **Plain prompt**, then **Send**. Expected (from testing): the model says **47 days**, copying the famous doubling riddle. Ask the class whether they agree before revealing anything.
+3. Click **Better prompt: think it through**, then **Send**. Expected: it writes equations but still lands on **47**, even though the prompt says "Do not assume the answer is one day before." Asking a small model to "think" isn't always enough.
+4. Click **Better prompt: worked example (few-shot)**, then **Send**. Expected: it copies the method from the two solved examples and gets **48 − log₃2 ≈ 47.37 days**. Point out that the examples show *how* to solve this kind of problem without giving this problem's answer.
+5. Click **Reveal correct answer**.
+6. Optional: open section 4, keep the plain prompt in A, choose "Worked example" for B, and click **Run both** to show the two answers next to each other.
+7. Optional: open "System prompt". The faint text shows the model's built-in system prompt ("You are a helpful assistant."). Type something like "You are a careful math tutor. Check every answer by plugging it back in." and send the plain prompt again.
+
+These expectations come from testing on a computer without a GPU (see `TESTING.md`). **Run the three presets on your presentation laptop beforehand** and adjust your script to what it actually says.
 
 Point out the line "Temperature 0: same prompt gives the same answer every time": if you click Send again with the same prompt you get the same answer, so any difference comes from the prompt, not luck.
 
@@ -39,7 +45,7 @@ Point out the line "Temperature 0: same prompt gives the same answer every time"
 
 ## Before class
 
-- **Ask classmates to open the link and click "Load model" the night before, or at the very start of class**, so the download is cached. The default model is several hundred MB; 25 people downloading at once on school wifi is slow.
+- **Ask classmates to open the link and click "Load model" the night before, or at the very start of class**, so the download is cached. The default model is about 1 GB; 25 people downloading that at once on school wifi is slow. Classmates with slow laptops or slow internet can pick **Qwen3 0.6B** (about 360 MB) instead.
 - **Test on the exact laptop you will present from**, in the browser you will use, with the projector resolution if possible. Run the plain prompt and the better prompts once and check the answers match `TESTING.md`.
 - **Backup plan** if a computer can't run it: open [duck.ai](https://duck.ai), choose the Mistral Small model, and paste the same prompts (copy them from the page). That model is larger, so it may get the plain prompt right; that is also a useful talking point.
 - Keep the page open in a tab during the talk so you don't depend on the network at the moment you present.
@@ -48,7 +54,7 @@ Point out the line "Temperature 0: same prompt gives the same answer every time"
 
 - Chrome or Edge, recent version (113 or later), on Windows, macOS or ChromeOS. Most laptops from the last ~5 years work, including ones with built-in graphics.
 - Chrome on Linux and Firefox/Safari may or may not have WebGPU turned on. The page checks on load and shows a clear message if it can't run.
-- The default model needs roughly 2 GB of free memory while running. If loading fails, close other tabs or pick the smallest model.
+- The default model needs roughly 2.5 GB of graphics memory (shared memory on most laptops) while running; Qwen3 0.6B needs about 2 GB. If loading fails, close other tabs or pick the smaller model.
 
 ## Deploy to GitHub Pages
 
@@ -91,6 +97,7 @@ To update the site later, commit and push to `main` again; Pages redeploys autom
 | Download stalls or fails | The network may block `huggingface.co` or its download hosts (`*.hf.co`). Try another network. Reloading the page resumes from the files already cached. |
 | "The model failed to load" (memory / device lost) | Close other tabs and apps, reload, and try again, or pick the smallest model. |
 | Answers are slow | Normal on older laptops without a dedicated GPU. Use the smaller model, or rely on the presenting laptop and the projector. |
+| The answer stops with "stopped at the 512-token limit" | The model wrote more than 512 tokens (about 350 words) without finishing. That is a result too: the prompt didn't lead it to an answer. Asking it to be brief helps. |
 | Different answer on another computer | Temperature 0 makes answers repeatable on one computer. Different GPUs can round numbers slightly differently, so a different laptop can occasionally give a different answer. |
 
 ## Files
@@ -101,6 +108,6 @@ To update the site later, commit and push to `main` again; Pages redeploys autom
 | `style.css` | Styling |
 | `app.js` | WebGPU check, model loading, chat, presets, compare |
 | `TESTING.md` | Test results: which model and prompts were chosen and why |
-| `tests/run-prompts.js` | Optional script that drives the page in Chromium to reproduce the tests (not needed for the site) |
+| `tests/` | Optional scripts used for testing (not needed for the site): `run-prompts.js` drives the page in Chromium, `run-deno.ts` runs the same prompts through WebLLM in Deno, `summarize.py` turns results into tables |
 
-Advanced: adding `?model=<WebLLM model id>` to the URL adds any other model from WebLLM's prebuilt list to the dropdown, for experimenting. Example: `?model=Qwen3-0.6B-q4f32_1-MLC`.
+Advanced: adding `?model=<WebLLM model id>` to the URL adds any other model from WebLLM's prebuilt list to the dropdown, for experimenting. Example: `?model=Llama-3.2-1B-Instruct-q4f32_1-MLC`.

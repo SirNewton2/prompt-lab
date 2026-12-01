@@ -111,8 +111,9 @@ let engine = null; // MLCEngine instance
 let loadedModelId = null;
 let busy = false; // true while loading or generating
 let stopRequested = false;
-let history = []; // [{role, content}] for "Keep conversation history"
+let chatHistory = []; // [{role, content}] for "Keep conversation history"
 let lastExchange = null; // most recent [user, assistant] pair
+let availableModels = MODELS; // MODELS that exist in this WebLLM version, plus any ?model= addition
 
 // ---------------------------------------------------------------------------
 // Startup
@@ -125,7 +126,7 @@ async function init() {
     `temperature ${GEN_SETTINGS.temperature} · top_p ${GEN_SETTINGS.top_p} · ` +
     `seed ${GEN_SETTINGS.seed} · max_tokens ${GEN_SETTINGS.max_tokens}`;
   els.compareA.value = PRESETS.plain;
-  els.compareB.value = PRESETS.think;
+  els.compareB.value = PRESETS.fewshot;
   wireEvents();
 
   // 1. WebGPU check. Nothing is downloaded if this fails.
@@ -203,18 +204,18 @@ function populateModels() {
   }
   const preferred = [requested, DEFAULT_MODEL_ID].find((id) => id && models.some((m) => m.id === id));
   if (preferred) els.modelSelect.value = preferred;
-  els.modelSelect._models = models;
+  availableModels = models;
 }
 
 function modelInfo(id) {
-  return (els.modelSelect._models || MODELS).find((m) => m.id === id) || { id, label: id, downloadMB: null, defaultSystem: null };
+  return availableModels.find((m) => m.id === id) || { id, label: id, downloadMB: null, defaultSystem: null };
 }
 
 function refreshSystemPlaceholder() {
   const m = modelInfo(loadedModelId || els.modelSelect.value);
   els.systemInput.placeholder = m.defaultSystem
     ? `Empty = this model's built-in system prompt: "${m.defaultSystem}"`
-    : "Empty = no system prompt.";
+    : "Empty = the model's built-in system prompt, if it has one.";
 }
 
 async function refreshModelNote() {
@@ -280,14 +281,14 @@ function wireEvents() {
   els.historyToggle.addEventListener("change", () => {
     if (els.historyToggle.checked) {
       // Continue from what is currently on screen.
-      history = lastExchange ? [...lastExchange] : [];
+      chatHistory = lastExchange ? [...lastExchange] : [];
     } else {
-      history = [];
+      chatHistory = [];
     }
     els.clearBtn.hidden = !els.historyToggle.checked;
   });
   els.clearBtn.addEventListener("click", () => {
-    history = [];
+    chatHistory = [];
     lastExchange = null;
     resetResponseArea();
   });
@@ -315,7 +316,7 @@ async function loadModel() {
     }
     await engine.reload(modelId);
     loadedModelId = modelId;
-    history = [];
+    chatHistory = [];
     lastExchange = null;
     setProgress(1, `Ready: ${modelInfo(modelId).label}. It is now cached in this browser.`);
     setStatus("ok", `Model loaded: <strong>${escapeHtml(modelInfo(modelId).label)}</strong>. Scroll down to try a prompt.`);
@@ -385,7 +386,7 @@ function buildMessages(userText, withHistory) {
   const messages = [];
   const system = els.systemInput.value.trim();
   if (system) messages.push({ role: "system", content: system });
-  if (withHistory) messages.push(...history);
+  if (withHistory) messages.push(...chatHistory);
   messages.push({ role: "user", content: userText });
   return messages;
 }
@@ -402,7 +403,7 @@ async function send() {
 
   if (!keepHistory) {
     resetResponseArea();
-    history = [];
+    chatHistory = [];
   } else {
     const placeholder = els.responseArea.querySelector(".placeholder");
     if (placeholder) placeholder.remove();
@@ -419,7 +420,7 @@ async function send() {
       { role: "user", content: userText },
       { role: "assistant", content: result.text },
     ];
-    if (keepHistory) history.push(...lastExchange);
+    if (keepHistory) chatHistory.push(...lastExchange);
   } catch (err) {
     console.error(err);
     turn.modelText.classList.remove("waiting");
@@ -518,7 +519,7 @@ function appendTurn(container, userText) {
   label.textContent = `Model (${modelInfo(loadedModelId).label})`;
   const modelText = document.createElement("p");
   modelText.className = "turn-text waiting";
-  modelText.textContent = "Thinking…";
+  modelText.textContent = "Generating…";
   model.append(label, modelText);
   turn.appendChild(model);
 
